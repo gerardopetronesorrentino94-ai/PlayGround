@@ -1,10 +1,10 @@
 # Phantom Protocol
 
-A standalone, browser-playable PS1-era stealth infiltration game. Slip between patrols, hide in cover, tranquilize guards, copy the archive, and reach extraction.
+A standalone, browser-playable stealth infiltration game with a low-poly, PS1-inspired 3D presentation rendered directly with WebGL. Slip between patrols, hide in cover, tranquilize guards, copy the archive, and reach extraction.
 
 ## Play
 
-Open `index.html` in a browser, or serve this folder locally with `python3 -m http.server 3002` and visit `http://localhost:3002`.
+Open `index.html` in a WebGL-capable browser, or serve this folder locally with `python3 -m http.server 3002` and visit `http://localhost:3002`. The camera follows your operative through the facility.
 
 - **WASD / arrow keys** — move
 - **Shift** — crouch and move quietly

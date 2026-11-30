@@ -40,7 +40,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelate
 </div>
 <script>
 (()=>{
-const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+const canvas=document.getElementById('c'),gl=canvas.getContext('webgl',{antialias:false,alpha:false});
+ if(!gl){document.getElementById('toast').textContent='WebGL is unavailable in this browser.';document.getElementById('toast').style.opacity=1;return;}
+ const vertexShader=`attribute vec3 aPosition;attribute vec3 aColor;uniform mat4 uMVP;varying vec3 vColor;void main(){gl_Position=uMVP*vec4(aPosition,1.0);vColor=aColor;}`;
+ const fragmentShader=`precision mediump float;varying vec3 vColor;void main(){gl_FragColor=vec4(vColor,1.0);}`;
+ function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s}
+ const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vertexShader));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragmentShader));gl.linkProgram(program);gl.useProgram(program);
+ const posLoc=gl.getAttribLocation(program,'aPosition'),colorLoc=gl.getAttribLocation(program,'aColor'),mvpLoc=gl.getUniformLocation(program,'uMVP');
+ const meshBuffer=gl.createBuffer();gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.clearColor(.035,.065,.06,1);
 const W=canvas.width,H=canvas.height,COLS=22,ROWS=16,TW=30,TH=15;
 const grid=Array.from({length:ROWS},()=>Array(COLS).fill(0)); // 0 floor, 1 wall
 // Main shell and cross-partitions with guarded doorways.
@@ -63,7 +70,32 @@ const guards=[
  {x:12.1,y:14,route:[[12.1,14],[18.8,14],[18.8,13.2],[12.1,13.2]],i:0,dir:1,ang:Math.PI,stun:0,alert:0}
 ];
 const keys={};
-const iso=(x,y)=>({x:(x-y)*TW/2,y:(x+y)*TH/2});
+const cubeVerts=[];
+ const cubeFaces=[[[0,0,1],[0,0,1],[1,0,1],[1,1,1],[0,1,1]],[[0,0,0],[0,1,0],[1,1,0],[1,0,0]],[[0,0,0],[0,0,1],[0,1,1],[0,1,0]],[[1,0,0],[1,1,0],[1,1,1],[1,0,1]],[[0,1,0],[0,1,1],[1,1,1],[1,1,0]],[[0,0,0],[1,0,0],[1,0,1],[0,0,1]]];
+ for(const f of cubeFaces)for(const i of [1,2,3,1,3,0])cubeVerts.push(...f[i]);
+ const cubeBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,cubeBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(cubeVerts),gl.STATIC_DRAW);
+ const I=()=>[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+ function mul(a,b){const o=new Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o}
+ function perspective(fov,aspect,near,far){const f=1/Math.tan(fov/2),nf=1/(near-far);return [f/aspect,0,0,0,0,f,0,0,0,0,(far+near)*nf,-1,0,0,2*far*near*nf,0]}
+ function lookAt(eye,target){let zx=eye[0]-target[0],zy=eye[1]-target[1],zz=eye[2]-target[2],l=Math.hypot(zx,zy,zz)||1;zx/=l;zy/=l;zz/=l;let xx=zz,xy=0,xz=-zx;l=Math.hypot(xx,xy,xz)||1;xx/=l;xz/=l;const yx=zy*xz-zz*xy,yy=zz*xx-zx*xz,yz=zx*xy-zy*xx;return [xx,yx,zx,0,xy,yy,zy,0,xz,yz,zz,0,-(xx*eye[0]+xy*eye[1]+xz*eye[2]),-(yx*eye[0]+yy*eye[1]+yz*eye[2]),-(zx*eye[0]+zy*eye[1]+zz*eye[2]),1]}
+ function setMVP(m){gl.uniformMatrix4fv(mvpLoc,false,new Float32Array(m))}
+ function color(hex){const n=parseInt(hex.slice(1),16);return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255]}
+ function box(x,y,z,sx,sy,sz,tint){const c=color(tint),v=new Float32Array(cubeVerts.length*2/3);for(let i=0,j=0;i<cubeVerts.length;i+=3){v[j++]=cubeVerts[i];v[j++]=cubeVerts[i+1];v[j++]=cubeVerts[i+2];v[j++]=c[0];v[j++]=c[1];v[j++]=c[2]}gl.bindBuffer(gl.ARRAY_BUFFER,meshBuffer);gl.bufferData(gl.ARRAY_BUFFER,v,gl.STREAM_DRAW);gl.vertexAttribPointer(posLoc,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(posLoc);gl.vertexAttribPointer(colorLoc,3,gl.FLOAT,false,24,12);gl.enableVertexAttribArray(colorLoc);const model=[sx,0,0,0,0,sy,0,0,0,0,sz,0,x,y,z,1];setMVP(mul(viewProjection,model));gl.drawArrays(gl.TRIANGLES,0,36)}
+ function flatPolygon(points,tint){const c=color(tint),v=[];for(let i=1;i<points.length-1;i++)for(const p of [points[0],points[i],points[i+1]])v.push(p[0],p[1],p[2],...c);gl.bindBuffer(gl.ARRAY_BUFFER,meshBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STREAM_DRAW);gl.vertexAttribPointer(posLoc,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(posLoc);gl.vertexAttribPointer(colorLoc,3,gl.FLOAT,false,24,12);gl.enableVertexAttribArray(colorLoc);setMVP(viewProjection);gl.drawArrays(gl.TRIANGLES,0,v.length/6)}
+ let viewProjection=I();
+ function render3D(){const dpr=Math.min(devicePixelRatio||1,1.5),w=Math.max(1,Math.floor(canvas.clientWidth*dpr)),h=Math.max(1,Math.floor(canvas.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const target=[player.x+3.8,0,player.y-3.3],eye=[target[0]+14,23,target[2]+18];viewProjection=mul(perspective(.85,w/h,.1,100),lookAt(eye,target));
+  box(-1,-.28,-1,COLS+2,.28,ROWS+2,'#17211f');
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const floor=grid[y][x]?'#303a35':((x+y)%2?'#39463f':'#323f39');box(x,-.1,y,1,.12,1,floor);if(!grid[y][x]&&((x*7+y*13)%19===0))box(x+.46,.015,y+.46,.08,.012,.08,'#657268')}
+  // Walkable wall-height blocks and cover are actual 3D geometry.
+  for(let y=1;y<ROWS-1;y++)for(let x=1;x<COLS-1;x++)if(grid[y][x]){box(x,.02,y,1,2.1,1,'#40504a');box(x,.02,y,1,.12,1,'#66746a')}
+  for(const [x,y] of crates){box(x+.12,.02,y+.12,.76,.62,.76,'#665a3e');box(x+.19,.67,y+.19,.62,.09,.62,'#927b4d');box(x+.47,.12,y+.10,.07,.5,.06,'#b19b68');box(x+.47,.12,y+.84,.07,.5,.06,'#b19b68')}
+  // Mark the terminal and exit with bright, low-poly beacons.
+  box(terminal.x-.32,.02,terminal.y-.32,.64,.9,.64,'#35463f');box(terminal.x-.27,.95,terminal.y-.31,.54,.42,.12,terminal.done?'#d8f36a':'#42b9a9');box(extract.x-.38,.02,extract.y-.38,.76,.08,.76,acquired?'#d8f36a':'#71978b');box(extract.x-.31,.10,extract.y-.31,.62,.06,.62,'#17211f');
+  for(const g of guards){if(!g.stun){const pts=[[g.x,.035,g.y]];for(let i=0;i<=12;i++){const a=g.ang-.59+i/12*1.18;pts.push([g.x+Math.cos(a)*5.5,.035,g.y+Math.sin(a)*5.5])}flatPolygon(pts,'#6a6032')}
+   box(g.x-.20,.04,g.y-.16,.4,.16,.32,'#17201c');box(g.x-.18,.20,g.y-.14,.36,.78,.28,g.stun?'#637179':(g.alert>.3?'#a7453e':'#bdc4ad'));box(g.x-.16,.98,g.y-.16,.32,.32,.32,g.stun?'#72838a':'#26352e');if(g.stun)box(g.x-.07,1.38,g.y-.07,.14,.12,.14,'#e3db8a')}
+  if(!player.hidden){box(player.x-.21,.04,player.y-.16,.42,.16,.32,'#121a16');box(player.x-.18,.2,player.y-.14,.36,keys.Shift?.48:.78,.28,keys.Shift?'#839881':'#a9b69b');box(player.x-.16,keys.Shift?.69:.99,player.y-.16,.32,.32,.32,'#26352d');box(player.x-.05,keys.Shift?.82:1.12,player.y-.18,.1,.06,.05,'#d8f36a')}
+ }
+ const iso=(x,y)=>({x:(x-y)*TW/2,y:(x+y)*TH/2});
 function cam(){const a=iso(COLS/2,ROWS/2);return {x:W/2-a.x,y:H/2-a.y+4}}
 function screen(x,y,z=0){const p=iso(x,y),c=cam();return {x:p.x+c.x,y:p.y+c.y-z}}
 function solid(x,y){const gx=Math.floor(x),gy=Math.floor(y);return gx<0||gy<0||gx>=COLS||gy>=ROWS||grid[gy][gx]===1}
@@ -86,7 +118,7 @@ function marker(x,y,color,label){const p=screen(x,y),pulse=1+Math.sin(elapsed*4)
 function guardDraw(g){const p=screen(g.x,g.y);if(!g.stun){ctx.fillStyle='rgba(236,199,89,.24)';ctx.beginPath();for(let i=0;i<=14;i++){let a=g.ang-.59+i/14*1.18,xx=g.x+Math.cos(a)*5.5,yy=g.y+Math.sin(a)*5.5,s=screen(xx,yy);if(i===0)ctx.moveTo(s.x,s.y);else ctx.lineTo(s.x,s.y)}ctx.closePath();ctx.fill();}
  ctx.fillStyle='#101714';ctx.beginPath();ctx.ellipse(p.x,p.y+4,5,2.4,0,0,7);ctx.fill();ctx.fillStyle=g.stun?'#637179':(g.alert>.3?'#a7453e':'#bdc4ad');ctx.fillRect(p.x-3,p.y-7,6,9);ctx.fillStyle=g.stun?'#72838a':'#26352e';ctx.fillRect(p.x-3,p.y-10,6,4);ctx.fillStyle='#c8d0b9';ctx.fillRect(p.x-1,p.y-8,2,1);if(g.stun){ctx.fillStyle='#e3db8a';ctx.font='8px monospace';ctx.fillText('Z',p.x+4,p.y-10)}else if(g.alert>.2){ctx.fillStyle='#ff5948';ctx.fillText('!',p.x+5,p.y-10)}}
 function playerDraw(){const p=screen(player.x,player.y);if(player.hidden){ctx.fillStyle='#b5cc78';ctx.font='7px monospace';ctx.textAlign='center';ctx.fillText('HIDDEN',p.x,p.y-3);return}ctx.fillStyle='#0a1110';ctx.beginPath();ctx.ellipse(p.x,p.y+5,5,2,0,0,7);ctx.fill();ctx.fillStyle=keys.Shift?'#839881':'#a9b69b';ctx.fillRect(p.x-3,p.y-6,6,9);ctx.fillStyle='#26352d';ctx.fillRect(p.x-3,p.y-9,6,4);ctx.fillStyle='#d5e36d';ctx.fillRect(p.x-1,p.y-8,2,1);ctx.strokeStyle='#d8f36a';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x,p.y-1);ctx.lineTo(p.x+player.faceX*5,p.y-1+player.faceY*2);ctx.stroke()}
-function draw(){drawFloor();
+function draw(){render3D();return;drawFloor();
  // World lights and objective markers.
  marker(extract.x,extract.y,acquired?'#d8f36a':'#71978b','EXFIL');if(!terminal.done)marker(terminal.x,terminal.y,'#69dfd1','DATA');
  // Sort all raised geometry by world depth for the classic isometric silhouette.
@@ -110,10 +142,12 @@ function update(dt){if(!started||won||lost)return;elapsed+=dt;
  let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0),moving=dx!==0||dy!==0,crouch=!!keys.Shift,speed=crouch?1.38:2.45;
  if(moving&&!player.hidden){const l=Math.hypot(dx,dy);dx=dx/l*speed*dt;dy=dy/l*speed*dt;if(Math.abs(dx)+Math.abs(dy)>.001){if(!circleBlocked(player.x+dx,player.y))player.x+=dx;if(!circleBlocked(player.x,player.y+dy))player.y+=dy;player.faceX=Math.sign(dx);player.faceY=Math.sign(dy)}}
  // Patrol routes are intentionally slow and predictable; a stunned guard wakes after a short window.
+ let detection=0;
  for(const g of guards){if(g.stun>0){g.stun=Math.max(0,g.stun-dt);continue}let waypoint=g.route[g.i],vx=waypoint[0]-g.x,vy=waypoint[1]-g.y,len=Math.hypot(vx,vy);if(len<.12){g.i=(g.i+1)%g.route.length;waypoint=g.route[g.i];vx=waypoint[0]-g.x;vy=waypoint[1]-g.y;len=Math.hypot(vx,vy)}if(len>.01){let step=Math.min(len,1.05*dt);g.x+=vx/len*step;g.y+=vy/len*step;g.ang=Math.atan2(vy,vx)}
   const px=player.x-g.x,py=player.y-g.y,d=Math.hypot(px,py),angle=Math.atan2(py,px),delta=Math.atan2(Math.sin(angle-g.ang),Math.cos(angle-g.ang));const sees=!player.hidden&&d<5.4&&Math.abs(delta)<.62&&lineOfSight(g.x,g.y,player.x,player.y);
-  if(sees){g.alert=Math.min(1,g.alert+dt*.75);alarm=Math.min(100,alarm+dt*(crouch?7:13)*(1-d/8));}else{g.alert=Math.max(0,g.alert-dt*.42);alarm=Math.max(0,alarm-dt*4.6)}
+  if(sees){g.alert=Math.min(1,g.alert+dt*.75);detection=Math.max(detection,(crouch?7:13)*(1-d/8));}else{g.alert=Math.max(0,g.alert-dt*.42)}
  }
+ alarm=detection?Math.min(100,alarm+dt*detection):Math.max(0,alarm-dt*4.6);
  if(!terminal.done&&dist(player,terminal)<1.55&&keys.e&&!player.hidden){terminal.progress=Math.min(4,terminal.progress+dt);if(terminal.progress>=4){terminal.done=true;acquired=true;showToast('Archive copied. Proceed to the north service gate.');document.getElementById('objective').textContent='02 / REACH THE NORTH SERVICE GATE'}}else if(!terminal.done)terminal.progress=Math.max(0,terminal.progress-dt*.7);
  if(alarm>=100&&!lost){lost=true;document.getElementById('screen').classList.remove('hidden');document.getElementById('card').innerHTML='<div class="tag">[ SECURITY BREACH ]</div><h1>MISSION<br><span>COMPROMISED</span></h1><div class="sub">HOSTILE RESPONSE // LOCKDOWN</div><p>The patrols identified your position. The archive is still out there—try another route, use cover, and keep low.</p><button class="action" onclick="location.reload()">REDEPLOY&nbsp; ↻</button>'}
  const nearC=nearestCrate(),nearT=!terminal.done&&dist(player,terminal)<1.55,nearX=acquired&&dist(player,extract)<1.45,prompt=document.getElementById('prompt');let hint='';if(player.hidden)hint='<b>E</b> EMERGE';else if(nearT)hint=terminal.progress?`COPYING ARCHIVE &nbsp; ${Math.floor(terminal.progress/4*100)}%`:'HOLD <b>E</b> TO COPY ARCHIVE';else if(nearX)hint='<b>E</b> EXTRACT';else if(nearC)hint='<b>E</b> HIDE IN COVER';prompt.innerHTML=hint;prompt.style.display=hint?'block':'none';
