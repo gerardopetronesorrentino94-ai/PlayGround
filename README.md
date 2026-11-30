@@ -1,4 +1,17 @@
-# PlayGround
+# Phantom Protocol
+
+A standalone, browser-playable PS1-era stealth infiltration game. Slip between patrols, hide in cover, tranquilize guards, copy the archive, and reach extraction.
+
+## Play
+
+Open `index.html` in a browser, or serve this folder locally with `python3 -m http.server 3002` and visit `http://localhost:3002`.
+
+- **WASD / arrow keys** — move
+- **Shift** — crouch and move quietly
+- **E** — hide / emerge, hold to copy the archive, or extract
+- **Space** — fire a tranquilizer round (three available)
+- **R** — restart
+
 
 <!-- omgithub:readme:start -->
 ## 🚀 Build, play, and remix with OMGithub

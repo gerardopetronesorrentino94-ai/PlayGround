@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>PHANTOM PROTOCOL — Tactical Infiltration</title><link rel="icon" href="data:,">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@500;600;700&display=swap');
+:root{--lime:#d8f36a;--cyan:#78e7df;--ink:#07100f;--panel:rgba(7,16,16,.91);--line:rgba(153,219,197,.32)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050a0a;color:#e5efdc;font-family:'Rajdhani',sans-serif}body{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#1c2927 0,#091111 55%,#040707 100%)}
+#game{position:relative;width:min(100vw,1280px);height:min(100vh,800px);aspect-ratio:8/5;background:#0b1413;border:1px solid #536760;box-shadow:0 0 0 5px #0b1110,0 30px 100px #000;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+#shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.2),transparent 16%,transparent 84%,rgba(0,0,0,.28));mix-blend-mode:multiply}
+#scan{position:absolute;inset:0;pointer-events:none;opacity:.13;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(0,0,0,.45) 4px)}
+.hud{position:absolute;inset:0;pointer-events:none;text-transform:uppercase;letter-spacing:.1em;font-weight:700;text-shadow:0 2px 3px #000}
+.topbar{position:absolute;top:18px;left:22px;right:22px;display:flex;justify-content:space-between;align-items:flex-start}
+.brand{font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--lime);letter-spacing:.19em}.brand small{display:block;color:#9bb2a8;font-size:9px;margin-top:3px;letter-spacing:.2em}
+.status{display:flex;gap:8px;align-items:center;font-family:'Share Tech Mono',monospace;font-size:11px;color:#c5d6cd}.status .lamp{width:7px;height:7px;border-radius:50%;background:#76d3a6;box-shadow:0 0 9px #76d3a6}.status.alert .lamp{background:#ff5547;box-shadow:0 0 11px #ff5547;animation:blink .4s infinite alternate}@keyframes blink{to{opacity:.3}}
+.panel{background:var(--panel);border:1px solid var(--line);box-shadow:0 7px 22px #0008;backdrop-filter:blur(4px)}
+.mission{position:absolute;left:22px;top:74px;padding:12px 14px;width:206px}.eyebrow{font:10px 'Share Tech Mono',monospace;color:#8eb0a4;letter-spacing:.16em}.mission h2{font-size:20px;line-height:1;margin:4px 0 9px;color:#edf4e5;letter-spacing:.08em}.mission p{font-size:13px;line-height:1.28;margin:0;color:#a9bbb0}.objective{color:var(--lime)!important;margin-top:10px!important;font-weight:700}
+.bottomleft{position:absolute;left:22px;bottom:20px;width:206px;padding:11px 13px}.meterlabel{display:flex;justify-content:space-between;font:10px 'Share Tech Mono',monospace;color:#9db5a8}.meter{height:5px;margin-top:7px;background:#1a2925}.meter>i{display:block;width:0;height:100%;background:var(--lime);transition:width .1s}.noise{margin-top:10px}.noise .meter>i{background:#7bd8dc}
+.controls{position:absolute;right:22px;bottom:20px;text-align:right;font:10px 'Share Tech Mono',monospace;color:#c5d1c8;line-height:1.8}.key{display:inline-block;border:1px solid #82958b;background:#15211e;padding:0 5px;min-width:20px;text-align:center;color:#eaf2de;margin-left:4px}
+.ammo{position:absolute;right:22px;top:74px;width:138px;padding:10px 12px;text-align:right}.ammo strong{font:22px 'Share Tech Mono',monospace;color:var(--lime)}.ammo small{display:block;font:9px 'Share Tech Mono',monospace;color:#9db5a8}
+.prompt{position:absolute;left:50%;bottom:88px;transform:translateX(-50%);padding:8px 13px;color:#d9f274;font:12px 'Share Tech Mono',monospace;white-space:nowrap;display:none}.prompt b{color:#fff}
+#toast{position:absolute;top:47%;left:50%;transform:translate(-50%,-50%);font:13px 'Share Tech Mono',monospace;color:#e8f4dc;background:#06100fe8;border:1px solid #82a895;padding:10px 15px;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center;max-width:80%}
+#screen{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:linear-gradient(135deg,rgba(4,10,10,.8),rgba(4,9,9,.5));}
+.card{width:min(560px,90%);padding:30px 34px 26px;background:rgba(6,14,14,.96);border:1px solid #799285;box-shadow:0 0 0 6px rgba(13,25,22,.7),0 25px 100px #000;text-align:left;position:relative}.card:before{content:'';position:absolute;left:-1px;top:-1px;width:52px;height:3px;background:var(--lime)}.card .tag{font:11px 'Share Tech Mono',monospace;color:var(--lime);letter-spacing:.24em}.card h1{font-size:clamp(34px,6vw,58px);letter-spacing:.04em;line-height:.93;margin:15px 0 8px;color:#edf2df}.card h1 span{color:var(--lime)}.card .sub{font:12px 'Share Tech Mono',monospace;color:#91aaa0;letter-spacing:.14em}.card p{max-width:460px;color:#b8c5bb;font-size:16px;line-height:1.45;margin:22px 0}.brief{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:1px solid #334740;border-bottom:1px solid #334740;padding:13px 0;margin-bottom:20px}.brief b{display:block;font:10px 'Share Tech Mono',monospace;color:#8ca89b;margin-bottom:5px}.brief span{font-size:14px;color:#e5eadc}.action{font:14px 'Share Tech Mono',monospace;letter-spacing:.14em;color:#09100d;background:var(--lime);padding:13px 18px;border:0;cursor:pointer;font-weight:bold}.action:hover{background:#efff9a;transform:translateY(-1px)}.foot{float:right;color:#728b7e;font:10px 'Share Tech Mono',monospace;padding-top:16px}.hidden{display:none!important}
+@media(max-width:700px){.mission{top:64px;left:10px;width:165px;padding:9px}.mission h2{font-size:16px}.mission p{font-size:11px}.topbar{top:11px;left:12px;right:12px}.bottomleft{left:10px;bottom:10px;width:165px}.controls{right:10px;bottom:10px;font-size:8px}.ammo{right:10px;top:64px;width:112px}.brand{font-size:10px}.prompt{bottom:100px}}
+</style>
+</head>
+<body>
+<div id="game"><canvas id="c" width="640" height="400"></canvas><div id="shade"></div><div id="scan"></div>
+<div class="hud" id="hud">
+<div class="topbar"><div class="brand">PHANTOM PROTOCOL<small>FIELD OPERATIONS // 04:17 AM</small></div><div class="status" id="status"><i class="lamp"></i><span id="statusText">UNDETECTED</span></div></div>
+<div class="mission panel"><div class="eyebrow">OPERATION // BLACK ICE</div><h2>Silent Relay</h2><p>Infiltrate the research wing and retrieve the surveillance archive.</p><p class="objective" id="objective">01 / ACCESS THE DATA TERMINAL</p></div>
+<div class="ammo panel"><strong id="ammo">03</strong><small>TRANQ ROUNDS</small></div>
+<div class="bottomleft panel"><div class="meterlabel"><span>EXPOSURE</span><span id="exposureLabel">0%</span></div><div class="meter"><i id="exposure"></i></div><div class="noise"><div class="meterlabel"><span>FOOTFALL</span><span id="pace">QUIET</span></div><div class="meter"><i id="noise"></i></div></div></div>
+<div class="controls"><div><span class="key">WASD</span> MOVE <span class="key">SHIFT</span> CROUCH</div><div><span class="key">E</span> INTERACT / HIDE</div><div><span class="key">SPACE</span> TRANQ <span class="key">R</span> RESTART</div></div>
+<div class="prompt panel" id="prompt"></div><div id="toast"></div></div>
+<div id="screen"><div class="card" id="card"><div class="tag">[ CLASSIFIED // FIELD BRIEFING ]</div><h1>PHANTOM<br><span>PROTOCOL</span></h1><div class="sub">TACTICAL INFILTRATION SIMULATION</div><p>A secure facility has gone dark. Slip through the patrol grid, stay out of sight, and extract the archive before the night shift changes.</p><div class="brief"><div><b>PRIMARY</b><span>Copy the archive from the relay terminal</span></div><div><b>EXFIL</b><span>Reach the north service gate</span></div></div><button class="action" id="start">BEGIN OPERATION&nbsp; ▶</button><span class="foot">ARROWS / WASD SUPPORTED</span></div></div>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+const W=canvas.width,H=canvas.height,COLS=22,ROWS=16,TW=30,TH=15;
+const grid=Array.from({length:ROWS},()=>Array(COLS).fill(0)); // 0 floor, 1 wall
+// Main shell and cross-partitions with guarded doorways.
+for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(x===0||y===0||x===COLS-1||y===ROWS-1)grid[y][x]=1;
+for(const y of [4,8,12])for(let x=1;x<COLS-1;x++)if(![3,4,10,17,18].includes(x))grid[y][x]=1;
+// Research-lab dividers and equipment alcoves.
+for(let y=1;y<4;y++)if(y!==2)grid[y][14]=1;
+for(let y=5;y<8;y++)if(y!==6)grid[y][7]=1;
+for(let y=9;y<12;y++)if(y!==10)grid[y][15]=1;
+// Scatter a few solid consoles as wall tiles.
+[[5,2],[6,2],[11,2],[12,2],[5,6],[12,6],[13,6],[3,9],[4,9],[9,9],[10,9],[18,10],[19,10],[5,13],[6,13],[13,13],[14,13]].forEach(([x,y])=>grid[y][x]=1);
+const player={x:2.4,y:14.1,faceX:0,faceY:-1,hidden:false,health:1};
+const terminal={x:18.2,y:2.1,active:true,progress:0,done:false};
+const extract={x:2.1,y:1.7};let acquired=false,won=false,lost=false,started=false,alarm=0,ammo=3,toastTime=0,last=0,elapsed=0;
+const crates=[[8,6],[9,6],[16,6],[17,6],[8,11],[17,3],[3,6],[19,13]];
+const guards=[
+ {x:9.1,y:2.2,route:[[9.1,2.2],[13.2,2.2],[13.2,3.3],[9.1,3.3]],i:0,dir:1,ang:0,stun:0,alert:0},
+ {x:18.2,y:6.2,route:[[18.2,6.2],[20,6.2],[20,7.3],[17.4,7.3]],i:0,dir:1,ang:0,stun:0,alert:0},
+ {x:5.2,y:10.1,route:[[5.2,10.1],[8.6,10.1],[8.6,11.3],[5.2,11.3]],i:0,dir:1,ang:0,stun:0,alert:0},
+ {x:12.1,y:14,route:[[12.1,14],[18.8,14],[18.8,13.2],[12.1,13.2]],i:0,dir:1,ang:Math.PI,stun:0,alert:0}
+];
+const keys={};
+const iso=(x,y)=>({x:(x-y)*TW/2,y:(x+y)*TH/2});
+function cam(){const a=iso(COLS/2,ROWS/2);return {x:W/2-a.x,y:H/2-a.y+4}}
+function screen(x,y,z=0){const p=iso(x,y),c=cam();return {x:p.x+c.x,y:p.y+c.y-z}}
+function solid(x,y){const gx=Math.floor(x),gy=Math.floor(y);return gx<0||gy<0||gx>=COLS||gy>=ROWS||grid[gy][gx]===1}
+function circleBlocked(x,y,r=.22){return solid(x-r,y-r)||solid(x+r,y-r)||solid(x-r,y+r)||solid(x+r,y+r)}
+function lineOfSight(x1,y1,x2,y2){let n=Math.ceil(Math.hypot(x2-x1,y2-y1)*8);for(let i=1;i<n;i++){let t=i/n;if(solid(x1+(x2-x1)*t,y1+(y2-y1)*t))return false}return true}
+function floorDiamond(x,y,color){let p=screen(x,y);ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+TW/2,p.y+TH/2);ctx.lineTo(p.x,p.y+TH);ctx.lineTo(p.x-TW/2,p.y+TH/2);ctx.closePath();ctx.fill()}
+function drawFloor(){
+ ctx.fillStyle='#192624';ctx.fillRect(0,0,W,H);
+ for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+  let c=grid[y][x]?'#263330':((x+y)%2?'#35423c':'#303d38');floorDiamond(x,y,c);
+  if(!grid[y][x]&&((x*7+y*13)%19===0)){let p=screen(x,y);ctx.fillStyle='#566459';ctx.fillRect(p.x-1,p.y+7,2,1)}
+ }
+ // Hazard stripes along key corridors.
+ for(let x=1;x<COLS-1;x++)for(const y of [5,9]){let p=screen(x,y);ctx.fillStyle=x%2?'#b18d3a':'#303d38';ctx.globalAlpha=.22;ctx.fillRect(p.x-5,p.y+7,8,1);ctx.globalAlpha=1}
+}
+function wall(x,y){let p=screen(x,y),h=18+((x*11+y*3)%5);ctx.fillStyle='#111a19';ctx.beginPath();ctx.moveTo(p.x,p.y+TH/2);ctx.lineTo(p.x+TW/2,p.y+TH);ctx.lineTo(p.x+TW/2,p.y+TH+h);ctx.lineTo(p.x,p.y+TH/2+h);ctx.closePath();ctx.fill();ctx.fillStyle='#1b2826';ctx.beginPath();ctx.moveTo(p.x,p.y+TH/2);ctx.lineTo(p.x-TW/2,p.y+TH);ctx.lineTo(p.x-TW/2,p.y+TH+h);ctx.lineTo(p.x,p.y+TH/2+h);ctx.closePath();ctx.fill();ctx.fillStyle='#43514a';ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+TW/2,p.y+TH/2);ctx.lineTo(p.x,p.y+TH);ctx.lineTo(p.x-TW/2,p.y+TH/2);ctx.closePath();ctx.fill();ctx.strokeStyle='#657268';ctx.lineWidth=.6;ctx.stroke();}
+function crate(x,y){let p=screen(x+.5,y+.5),w=12,h=10;ctx.fillStyle='#101917';ctx.fillRect(p.x-w/2+2,p.y+2,w,5);ctx.fillStyle='#695b3b';ctx.beginPath();ctx.moveTo(p.x,p.y-4);ctx.lineTo(p.x+w/2,p.y-1);ctx.lineTo(p.x,p.y+3);ctx.lineTo(p.x-w/2,p.y-1);ctx.closePath();ctx.fill();ctx.fillStyle='#4b4a35';ctx.beginPath();ctx.moveTo(p.x-w/2,p.y-1);ctx.lineTo(p.x,p.y+3);ctx.lineTo(p.x,p.y+10);ctx.lineTo(p.x-w/2,p.y+5);ctx.closePath();ctx.fill();ctx.fillStyle='#89774c';ctx.beginPath();ctx.moveTo(p.x+w/2,p.y-1);ctx.lineTo(p.x,p.y+3);ctx.lineTo(p.x,p.y+10);ctx.lineTo(p.x+w/2,p.y+5);ctx.closePath();ctx.fill();ctx.strokeStyle='#b49a5e';ctx.lineWidth=.6;ctx.stroke();ctx.strokeStyle='#343828';ctx.beginPath();ctx.moveTo(p.x-4,p.y);ctx.lineTo(p.x+4,p.y+7);ctx.moveTo(p.x+4,p.y);ctx.lineTo(p.x-4,p.y+7);ctx.stroke();}
+function terminalDraw(){let p=screen(terminal.x,terminal.y);ctx.fillStyle='#151f1d';ctx.fillRect(p.x-6,p.y-11,12,12);ctx.fillStyle=terminal.done?'#d8f36a':'#42b9a9';ctx.fillRect(p.x-4,p.y-9,8,5);ctx.fillStyle='#708077';ctx.fillRect(p.x-4,p.y-3,8,2);ctx.fillStyle='#82968a';ctx.fillRect(p.x-8,p.y+1,16,2);if(!terminal.done){ctx.fillStyle='#7ce3d6';ctx.fillRect(p.x-1,p.y-8,2,2)}}
+function marker(x,y,color,label){const p=screen(x,y),pulse=1+Math.sin(elapsed*4)*.13;ctx.globalAlpha=.6;ctx.strokeStyle=color;ctx.beginPath();ctx.ellipse(p.x,p.y+5,9*pulse,4*pulse,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;ctx.fillStyle=color;ctx.font='7px monospace';ctx.textAlign='center';ctx.fillText(label,p.x,p.y-7)}
+function guardDraw(g){const p=screen(g.x,g.y);if(!g.stun){ctx.fillStyle='rgba(236,199,89,.24)';ctx.beginPath();for(let i=0;i<=14;i++){let a=g.ang-.59+i/14*1.18,xx=g.x+Math.cos(a)*5.5,yy=g.y+Math.sin(a)*5.5,s=screen(xx,yy);if(i===0)ctx.moveTo(s.x,s.y);else ctx.lineTo(s.x,s.y)}ctx.closePath();ctx.fill();}
+ ctx.fillStyle='#101714';ctx.beginPath();ctx.ellipse(p.x,p.y+4,5,2.4,0,0,7);ctx.fill();ctx.fillStyle=g.stun?'#637179':(g.alert>.3?'#a7453e':'#bdc4ad');ctx.fillRect(p.x-3,p.y-7,6,9);ctx.fillStyle=g.stun?'#72838a':'#26352e';ctx.fillRect(p.x-3,p.y-10,6,4);ctx.fillStyle='#c8d0b9';ctx.fillRect(p.x-1,p.y-8,2,1);if(g.stun){ctx.fillStyle='#e3db8a';ctx.font='8px monospace';ctx.fillText('Z',p.x+4,p.y-10)}else if(g.alert>.2){ctx.fillStyle='#ff5948';ctx.fillText('!',p.x+5,p.y-10)}}
+function playerDraw(){const p=screen(player.x,player.y);if(player.hidden){ctx.fillStyle='#b5cc78';ctx.font='7px monospace';ctx.textAlign='center';ctx.fillText('HIDDEN',p.x,p.y-3);return}ctx.fillStyle='#0a1110';ctx.beginPath();ctx.ellipse(p.x,p.y+5,5,2,0,0,7);ctx.fill();ctx.fillStyle=keys.Shift?'#839881':'#a9b69b';ctx.fillRect(p.x-3,p.y-6,6,9);ctx.fillStyle='#26352d';ctx.fillRect(p.x-3,p.y-9,6,4);ctx.fillStyle='#d5e36d';ctx.fillRect(p.x-1,p.y-8,2,1);ctx.strokeStyle='#d8f36a';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x,p.y-1);ctx.lineTo(p.x+player.faceX*5,p.y-1+player.faceY*2);ctx.stroke()}
+function draw(){drawFloor();
+ // World lights and objective markers.
+ marker(extract.x,extract.y,acquired?'#d8f36a':'#71978b','EXFIL');if(!terminal.done)marker(terminal.x,terminal.y,'#69dfd1','DATA');
+ // Sort all raised geometry by world depth for the classic isometric silhouette.
+ const things=[];for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(grid[y][x])things.push({d:x+y,type:'wall',x,y});
+ crates.forEach(([x,y])=>things.push({d:x+y+.7,type:'crate',x,y}));things.push({d:terminal.x+terminal.y,type:'terminal'});
+ guards.forEach(g=>things.push({d:g.x+g.y,type:'guard',g}));things.push({d:player.x+player.y,type:'player'});
+ things.sort((a,b)=>a.d-b.d);for(const t of things){if(t.type==='wall')wall(t.x,t.y);else if(t.type==='crate')crate(t.x,t.y);else if(t.type==='terminal')terminalDraw();else if(t.type==='guard')guardDraw(t.g);else playerDraw()}
+ // Soft surveillance pool at the archive.
+ const tp=screen(terminal.x,terminal.y),grad=ctx.createRadialGradient(tp.x,tp.y,3,tp.x,tp.y,55);grad.addColorStop(0,'rgba(40,195,166,.10)');grad.addColorStop(1,'rgba(40,195,166,0)');ctx.fillStyle=grad;ctx.fillRect(tp.x-55,tp.y-55,110,110);
+}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function showToast(text){const el=document.getElementById('toast');el.innerHTML=text;el.style.opacity=1;toastTime=2.1}
+function nearestCrate(){let best=null,bd=1.15;for(const [x,y] of crates){let d=Math.hypot(player.x-(x+.5),player.y-(y+.5));if(d<bd){bd=d;best={x,y}}}return best}
+function useAction(){if(!started||won||lost)return;if(player.hidden){player.hidden=false;showToast('You leave cover. Stay low.');return}const near=nearestCrate();if(near){player.hidden=true;showToast('Concealed in cover. Press E to emerge.');return}if(!terminal.done&&dist(player,terminal)<1.55){showToast('Hold E to copy the archive.');return}if(acquired&&dist(player,extract)<1.45){won=true;document.getElementById('screen').classList.remove('hidden');document.getElementById('card').innerHTML='<div class="tag">[ OPERATION COMPLETE ]</div><h1>ARCHIVE<br><span>SECURED</span></h1><div class="sub">EXTRACTION CONFIRMED // 04:32 AM</div><p>Silent Relay is complete. The facility never knew you were there.</p><button class="action" onclick="location.reload()">RUN IT AGAIN&nbsp; ↻</button>';return}}
+function fire(){if(!started||ammo<=0||player.hidden||won||lost)return;ammo--;document.getElementById('ammo').textContent=String(ammo).padStart(2,'0');let target=null,bd=4.8;for(const g of guards){if(g.stun)continue;let dx=g.x-player.x,dy=g.y-player.y,d=Math.hypot(dx,dy),dot=(dx*player.faceX+dy*player.faceY)/(d||1);if(d<bd&&dot>.62&&lineOfSight(player.x,player.y,g.x,g.y)){bd=d;target=g}}if(target){target.stun=17;target.alert=0;showToast('Target sedated. Move before the patrol checks in.')}else showToast('Tranq round missed.');}
+function restart(){location.reload()}
+document.getElementById('start').onclick=()=>{started=true;document.getElementById('screen').classList.add('hidden');showToast('Stay out of the yellow sightlines. Reach the relay.');last=performance.now()};
+window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(k==='r'){restart();return}if(k==='e'&&!keys.e){keys.e=true;useAction()}if(k===' '&&!keys.space){keys.space=true;fire()}keys[k]=true;if(k==='shift')keys.Shift=true});
+window.addEventListener('keyup',e=>{let k=e.key.toLowerCase();keys[k]=false;if(k==='e')keys.e=false;if(k===' ')keys.space=false;if(k==='shift')keys.Shift=false});
+function update(dt){if(!started||won||lost)return;elapsed+=dt;
+ let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0),moving=dx!==0||dy!==0,crouch=!!keys.Shift,speed=crouch?1.38:2.45;
+ if(moving&&!player.hidden){const l=Math.hypot(dx,dy);dx=dx/l*speed*dt;dy=dy/l*speed*dt;if(Math.abs(dx)+Math.abs(dy)>.001){if(!circleBlocked(player.x+dx,player.y))player.x+=dx;if(!circleBlocked(player.x,player.y+dy))player.y+=dy;player.faceX=Math.sign(dx);player.faceY=Math.sign(dy)}}
+ // Patrol routes are intentionally slow and predictable; a stunned guard wakes after a short window.
+ for(const g of guards){if(g.stun>0){g.stun=Math.max(0,g.stun-dt);continue}let waypoint=g.route[g.i],vx=waypoint[0]-g.x,vy=waypoint[1]-g.y,len=Math.hypot(vx,vy);if(len<.12){g.i=(g.i+1)%g.route.length;waypoint=g.route[g.i];vx=waypoint[0]-g.x;vy=waypoint[1]-g.y;len=Math.hypot(vx,vy)}if(len>.01){let step=Math.min(len,1.05*dt);g.x+=vx/len*step;g.y+=vy/len*step;g.ang=Math.atan2(vy,vx)}
+  const px=player.x-g.x,py=player.y-g.y,d=Math.hypot(px,py),angle=Math.atan2(py,px),delta=Math.atan2(Math.sin(angle-g.ang),Math.cos(angle-g.ang));const sees=!player.hidden&&d<5.4&&Math.abs(delta)<.62&&lineOfSight(g.x,g.y,player.x,player.y);
+  if(sees){g.alert=Math.min(1,g.alert+dt*.75);alarm=Math.min(100,alarm+dt*(crouch?7:13)*(1-d/8));}else{g.alert=Math.max(0,g.alert-dt*.42);alarm=Math.max(0,alarm-dt*4.6)}
+ }
+ if(!terminal.done&&dist(player,terminal)<1.55&&keys.e&&!player.hidden){terminal.progress=Math.min(4,terminal.progress+dt);if(terminal.progress>=4){terminal.done=true;acquired=true;showToast('Archive copied. Proceed to the north service gate.');document.getElementById('objective').textContent='02 / REACH THE NORTH SERVICE GATE'}}else if(!terminal.done)terminal.progress=Math.max(0,terminal.progress-dt*.7);
+ if(alarm>=100&&!lost){lost=true;document.getElementById('screen').classList.remove('hidden');document.getElementById('card').innerHTML='<div class="tag">[ SECURITY BREACH ]</div><h1>MISSION<br><span>COMPROMISED</span></h1><div class="sub">HOSTILE RESPONSE // LOCKDOWN</div><p>The patrols identified your position. The archive is still out there—try another route, use cover, and keep low.</p><button class="action" onclick="location.reload()">REDEPLOY&nbsp; ↻</button>'}
+ const nearC=nearestCrate(),nearT=!terminal.done&&dist(player,terminal)<1.55,nearX=acquired&&dist(player,extract)<1.45,prompt=document.getElementById('prompt');let hint='';if(player.hidden)hint='<b>E</b> EMERGE';else if(nearT)hint=terminal.progress?`COPYING ARCHIVE &nbsp; ${Math.floor(terminal.progress/4*100)}%`:'HOLD <b>E</b> TO COPY ARCHIVE';else if(nearX)hint='<b>E</b> EXTRACT';else if(nearC)hint='<b>E</b> HIDE IN COVER';prompt.innerHTML=hint;prompt.style.display=hint?'block':'none';
+ document.getElementById('exposure').style.width=`${alarm}%`;document.getElementById('exposureLabel').textContent=`${Math.round(alarm)}%`;document.getElementById('noise').style.width=moving?`${crouch?22:77}%`:'4%';document.getElementById('pace').textContent=moving?(crouch?'LOW':'LOUD'):'QUIET';let seen=guards.some(g=>g.alert>.15);const status=document.getElementById('status');status.classList.toggle('alert',seen||alarm>15);document.getElementById('statusText').textContent=seen?'PATROL SUSPICIOUS':alarm>15?'SEARCHING':'UNDETECTED';
+ if(toastTime>0){toastTime-=dt;if(toastTime<=0)document.getElementById('toast').style.opacity=0}
+}
+function frame(now){let dt=Math.min(.05,(now-last)/1000||0);last=now;update(dt);draw();requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
